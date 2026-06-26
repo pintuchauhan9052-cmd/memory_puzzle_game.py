@@ -1,0 +1,195 @@
+import tkinter as tk
+from tkinter import messagebox
+import random
+
+# --------------------
+# Game Settings
+# --------------------
+symbols = ['🍎', '🍌', '🍇', '🍉',
+           '🍒', '🍍', '🥝', '🍋']
+
+cards = symbols * 2
+random.shuffle(cards)
+
+TIME_LIMIT = 60
+
+first_card = None
+second_card = None
+lock = False
+matches = 0
+score = 0
+time_left = TIME_LIMIT
+
+buttons = []
+
+# --------------------
+# Functions
+# --------------------
+
+def update_score():
+    score_label.config(text=f"Score : {score}")
+
+def countdown():
+    global time_left
+
+    timer_label.config(text=f"Time : {time_left}")
+
+    if time_left > 0:
+        time_left -= 1
+        root.after(1000, countdown)
+    else:
+        messagebox.showinfo("Game Over", "Time's Up!")
+        disable_buttons()
+
+def disable_buttons():
+    for b in buttons:
+        b.config(state="disabled")
+
+def restart_game():
+    global cards, first_card, second_card
+    global matches, score, time_left, lock
+
+    cards = symbols * 2
+    random.shuffle(cards)
+
+    first_card = None
+    second_card = None
+    matches = 0
+    score = 0
+    lock = False
+    time_left = TIME_LIMIT
+
+    for i, btn in enumerate(buttons):
+        btn.config(text="?", state="normal", bg="SystemButtonFace")
+
+    update_score()
+    countdown()
+
+def flip(card_index):
+
+    global first_card
+    global second_card
+    global lock
+    global matches
+    global score
+
+    if lock:
+        return
+
+    button = buttons[card_index]
+
+    if button["text"] != "?":
+        return
+
+    button.config(text=cards[card_index])
+
+    if first_card is None:
+        first_card = card_index
+
+    else:
+        second_card = card_index
+        lock = True
+        root.after(700, check_match)
+
+def check_match():
+    global first_card
+    global second_card
+    global lock
+    global matches
+    global score
+
+    if cards[first_card] == cards[second_card]:
+
+        buttons[first_card].config(bg="lightgreen")
+        buttons[second_card].config(bg="lightgreen")
+
+        matches += 1
+        score += 10
+
+        update_score()
+
+        if matches == len(symbols):
+            messagebox.showinfo(
+                "Congratulations",
+                f"You Won!\nScore = {score}"
+            )
+
+    else:
+
+        buttons[first_card].config(text="?")
+        buttons[second_card].config(text="?")
+
+        score -= 2
+        if score < 0:
+            score = 0
+
+        update_score()
+
+    first_card = None
+    second_card = None
+    lock = False
+
+# --------------------
+# GUI
+# --------------------
+
+root = tk.Tk()
+root.title("Memory Puzzle Game")
+root.geometry("520x650")
+root.config(bg="white")
+
+title = tk.Label(
+    root,
+    text="Memory Puzzle Game",
+    font=("Arial", 22, "bold"),
+    bg="white",
+    fg="blue"
+)
+title.pack(pady=10)
+
+score_label = tk.Label(
+    root,
+    text="Score : 0",
+    font=("Arial", 15),
+    bg="white"
+)
+score_label.pack()
+
+timer_label = tk.Label(
+    root,
+    text="Time : 60",
+    font=("Arial", 15),
+    bg="white"
+)
+timer_label.pack(pady=5)
+
+frame = tk.Frame(root, bg="white")
+frame.pack(pady=20)
+
+for i in range(16):
+
+    btn = tk.Button(
+        frame,
+        text="?",
+        font=("Arial", 20),
+        width=5,
+        height=2,
+        command=lambda i=i: flip(i)
+    )
+
+    btn.grid(row=i//4, column=i%4, padx=5, pady=5)
+    buttons.append(btn)
+
+restart_btn = tk.Button(
+    root,
+    text="Restart Game",
+    font=("Arial", 14),
+    bg="green",
+    fg="white",
+    command=restart_game
+)
+restart_btn.pack(pady=20)
+
+countdown()
+
+root.mainloop()
